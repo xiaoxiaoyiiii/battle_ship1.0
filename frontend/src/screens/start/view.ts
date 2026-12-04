@@ -104,6 +104,7 @@ export function playerView(profile: JsonObject | null): PlayerView {
 export function queueStatusText(mode: HomeMode | null): string {
   if (mode === 'ranked') return '正在寻找排位对手…'
   if (mode === 'mystery_tech') return '正在寻找神秘科技大乱斗对手…'
+  if (mode === 'tide_series') return '正在寻找潮汐连战对手…'
   if (mode === 'casual') return '正在寻找休闲对手…'
   return ''
 }
@@ -136,6 +137,7 @@ export interface StatsText {
   casual: string
   ranked: string
   mysteryTech: string
+  tideSeries: string
   rooms: string
 }
 
@@ -145,6 +147,7 @@ export function statsText(stats: HomeStats): StatsText {
     casual: numberText(stats.queueCasual),
     ranked: numberText(stats.queueRanked),
     mysteryTech: numberText(stats.queueMysteryTech),
+    tideSeries: numberText(stats.queueTideSeries),
     rooms: numberText(stats.lobbyRooms),
   }
 }

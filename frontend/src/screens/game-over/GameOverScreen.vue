@@ -9,6 +9,7 @@ import { useHomeStore } from '../../stores/home'
 import { usePlacementStore } from '../../stores/placement'
 import { useResultStore } from '../../stores/result'
 import { useCustomRematchStore } from '../../stores/customRematch'
+import { useTideSeriesStore } from '../../stores/tideSeries'
 import { useUiStore } from '../../stores/ui'
 import { useAudioStore } from '../../stores/audio'
 import {
@@ -55,6 +56,7 @@ const result = useResultStore()
 const ui = useUiStore()
 const commanders = useCommandersStore()
 const rematch = useCustomRematchStore()
+const tide = useTideSeriesStore()
 
 let releaseChannel: (() => void) | null = null
 let barTimer: ReturnType<typeof setTimeout> | null = null
@@ -187,6 +189,7 @@ const modeKey = computed<MatchMode>(() =>
   matchModeOf(game.state.ranked, game.state.mode, game.state.is_ai_room),
 )
 const modeLabel = computed(() => challenge.value ? '每日挑战 · 大师 AI' : matchModeLabel(modeKey.value))
+const seriesBlocksExit = computed(() => modeKey.value === 'tide_series' && tide.seriesAlive)
 
 const attacks = computed(() => (Array.isArray(game.state.attacks) ? game.state.attacks : []))
 const hits = computed(() => attacks.value.filter((cell) => cell && cell.hit).length)
@@ -659,7 +662,10 @@ function openReplay(): void {
     </template>
 
     <footer class="game-over__actions">
-      <div v-if="settledRematch" class="game-over__action-block">
+            <div v-if="seriesBlocksExit" class="game-over__action-block" data-testid="game-over-tide-series-continue">
+        <p class="game-over__action-hint" role="status">本局已结束，系列未完。请在局间流程中选择限制 / 指挥官，勿直接回大厅。</p>
+      </div>
+<div v-if="settledRematch" class="game-over__action-block">
         <button type="button" class="button button--primary"
           data-testid="game-over-rematch-invite"
           :disabled="!settledRematch.can_invite || rematch.submitting || ui.connection !== 'online'"
@@ -668,7 +674,7 @@ function openReplay(): void {
         </button>
         <small class="game-over__action-hint" data-testid="game-over-rematch-hint" role="status">{{ rematchHint }}</small>
       </div>
-      <div v-else-if="modeKey !== 'custom'" class="game-over__action-block">
+      <div v-else-if="modeKey !== 'custom' && !seriesBlocksExit" class="game-over__action-block">
         <button
           type="button"
           class="button"
@@ -685,10 +691,10 @@ function openReplay(): void {
       <button v-if="matchId" type="button" class="button button--ghost" data-testid="game-over-replay" @click="openReplay">
         本局回放
       </button>
-      <button type="button" class="button button--ghost" data-testid="game-over-return-lobby" @click="returnLobby">
+      <button type="button" class="button button--ghost" data-testid="game-over-return-lobby" :disabled="seriesBlocksExit" @click="returnLobby">
         返回大厅
       </button>
-      <button type="button" class="button button--ghost" data-testid="game-over-return-home" @click="returnHome">
+      <button type="button" class="button button--ghost" data-testid="game-over-return-home" :disabled="seriesBlocksExit" @click="returnHome">
         返回首页
       </button>
       <p v-if="hasResult && !matchId" class="game-over__replay-note" data-testid="game-over-replay-note">

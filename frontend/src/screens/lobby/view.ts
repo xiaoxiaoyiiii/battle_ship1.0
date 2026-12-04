@@ -56,6 +56,7 @@ export function roomSeatsText(room: LobbyRoom): string {
 /** Ticket #43 fields, shown on the room card so a player can judge the table. */
 export function roomModeText(room: LobbyRoom): string {
   if (room.mode === 'mystery_tech') return '神秘科技大乱斗'
+  if (room.mode === 'tide_series') return '潮汐连战'
   if (room.mode === 'ranked') return '排位'
   if (room.mode === 'custom') return '自定义'
   return '休闲'
@@ -77,6 +78,7 @@ export function matchSpectateText(match: LobbyMatch): string {
 export function queueModeText(mode: LobbyQueueMode): string {
   if (mode === 'ranked') return '排位匹配中'
   if (mode === 'mystery_tech') return '神秘科技大乱斗匹配中'
+  if (mode === 'tide_series') return '潮汐连战匹配中'
   if (mode === 'casual') return '休闲匹配中'
   return ''
 }

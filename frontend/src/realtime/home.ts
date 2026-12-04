@@ -145,7 +145,7 @@ type Ack = AckResponse & Record<string, unknown>
 export async function emitFindMatch(
   socket: TypedSocket,
   playerName: string,
-  mode: 'casual' | 'ranked' | 'mystery_tech',
+  mode: 'casual' | 'ranked' | 'mystery_tech' | 'tide_series',
 ): Promise<Ack> {
   const bans = useCardBansStore()
   const commanders = useCommandersStore()

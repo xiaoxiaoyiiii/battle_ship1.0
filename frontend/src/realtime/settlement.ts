@@ -12,6 +12,7 @@ import { useLobbyStore } from '../stores/lobby'
 import { useHomeStore } from '../stores/home'
 import { useCommandersStore } from '../stores/commanders'
 import { applyMysteryTechEvent, hydrateMysteryTechFromSync, type MysteryTechEventName } from './mysteryTech'
+import { hydrateTideSeriesFromSync, installTideSeriesListener } from './tideSeries'
 import { applyCustomRematchStarted, applyCustomRematchState, isRematchRoute, syncCustomRematch } from './customRematch'
 import { useCustomRematchStore } from '../stores/customRematch'
 import router from '../router'
@@ -203,6 +204,7 @@ export function applySettlementEvent(
       break
     case 'game_state': {
       game.applyServerState(payload)
+      hydrateTideSeriesFromSync(payload, pinia)
       adoptBanRequeue(payload, pinia)
       if (payload.state === 'game_over') result.recordGameOver(payload)
       else if (payload.state === 'placing_ships') {
@@ -213,6 +215,7 @@ export function applySettlementEvent(
     }
     case 'room_sync': {
       game.applyServerState(payload)
+      hydrateTideSeriesFromSync(payload, pinia)
       adoptBanRequeue(payload, pinia)
       if (payload.state === 'game_over') {
         result.recordGameOver({
@@ -284,9 +287,12 @@ export function installSettlementListeners(socket: TypedSocket, pinia?: Pinia): 
     off: (event: string, listener: (payload: Record<string, unknown>) => void) => void
   }
   raw.on('recent_opponent', onRecent)
+  // tide_series_update 同样尚未进 events.gen.ts（等 Ash 登记后再生成）；先走 raw。
+  const stopTide = installTideSeriesListener(socket, pinia)
   return () => {
     for (const off of offs) off()
     raw.off('recent_opponent', onRecent)
+    stopTide()
   }
 }
 

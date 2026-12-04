@@ -140,7 +140,7 @@ const statsState = computed<'loading' | 'ready' | 'empty' | 'error'>(() => {
   if (home.statsFailed) return 'error'
   if (!home.statsLoaded) return 'loading'
   const counters = home.stats
-  const allMissing = [counters.onlineCount, counters.queueCasual, counters.queueRanked, counters.queueMysteryTech, counters.lobbyRooms]
+  const allMissing = [counters.onlineCount, counters.queueCasual, counters.queueRanked, counters.queueMysteryTech, counters.queueTideSeries, counters.lobbyRooms]
     .every((value) => value === null)
   return allMissing ? 'empty' : 'ready'
 })
@@ -480,9 +480,28 @@ async function startAi(): Promise<void> {
             <span class="home-play__desc">娱乐匹配 · 开局三选一科技 · 不计段位分</span>
           </span>
         </button>
-        </div>
+                <button
+          type="button"
+          class="home-play home-play--tide"
+          data-testid="start-tide-series-action"
+          :disabled="actionsDisabled"
+          @click="startMatch('tide_series')"
+        >
+          <span class="home-play__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M3 15c2 0 3-2 5-2s3 2 5 2 3-2 5-2 3 2 3 2" />
+              <path d="M3 19c2 0 3-2 5-2s3 2 5 2 3-2 5-2 3 2 3 2" />
+              <path d="M12 4v6" />
+            </svg>
+          </span>
+          <span class="home-play__copy">
+            <span class="home-play__title">潮汐连战</span>
+            <span class="home-play__desc">娱乐系列赛 · 先胜两局 · 局间暗选限制</span>
+          </span>
+        </button>
+</div>
         <BanPreselection />
-        <p class="home-launch__note">休闲不计段位分 · 排位对战影响段位 · 神秘科技为大乱斗娱乐局</p>
+        <p class="home-launch__note">休闲不计段位分 · 排位对战影响段位 · 神秘科技 / 潮汐连战为娱乐局</p>
         <div v-if="home.queuePending" class="home-queue" role="status">
           <p class="home-queue__text" data-testid="start-queue-status">
             {{ queueText }} · 已等待 <b data-testid="start-queue-waited">{{ queueSeconds }}</b> 秒
@@ -619,6 +638,10 @@ async function startAi(): Promise<void> {
               <div class="home-stat">
                 <dt>神秘科技队列</dt>
                 <dd><b data-testid="start-queue-mystery-tech">{{ stats.mysteryTech }}</b><span class="home-stat__unit">人</span></dd>
+              </div>
+              <div class="home-stat">
+                <dt>潮汐连战队列</dt>
+                <dd><b data-testid="start-queue-tide-series">{{ stats.tideSeries }}</b><span class="home-stat__unit">人</span></dd>
               </div>
               <div class="home-stat">
                 <dt>大厅房间</dt>

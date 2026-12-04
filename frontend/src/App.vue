@@ -20,6 +20,7 @@ import TideAshBadge from './components/TideAshBadge.vue'
 import GlobalPointerEffects from './components/GlobalPointerEffects.vue'
 import DiceRollOverlay from './screens/game/DiceRollOverlay.vue'
 import MysteryTechOverlay from './screens/game/MysteryTechOverlay.vue'
+import TideSeriesOverlay from './screens/game/TideSeriesOverlay.vue'
 import { routeLoading } from './router'
 import { getSettlementSocket } from './realtime/settlement'
 import { isRematchRoute } from './realtime/customRematch'
@@ -688,6 +689,7 @@ onBeforeUnmount(() => {
   <ToastHost />
   <CustomRematchCard v-if="isRematchRoute(route.name) && rematch.state?.status === 'pending'" />
   <MysteryTechOverlay />
+  <TideSeriesOverlay />
   <DiceRollOverlay
     :self-id="game.state.player_id"
     :self-name="game.state.player_name || '你'"

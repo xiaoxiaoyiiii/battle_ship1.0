@@ -5,6 +5,7 @@ import { useChainAnimationStore } from './chainAnimation'
 import { useCardDrawStore } from './cardDraw'
 import { useCardEffectsStore } from './cardEffects'
 import { useMysteryTechStore } from './mysteryTech'
+import { useTideSeriesStore } from './tideSeries'
 import {
   GAME_STATE_SCHEMA,
   defaultGameState,
@@ -46,6 +47,8 @@ export const useGameStore = defineStore('game', () => {
       useCardDrawStore().reset()
       useCardEffectsStore().reset(true)
       useMysteryTechStore().reset()
+      // 新房间才清潮汐连战；同一系列进入下一局（restarted）保留比分与限制状态。
+      if (newRoom) useTideSeriesStore().reset()
       state.value = defaultGameState()
     }
     if ('opponent_name' in next && !('opponent_registered' in next)) next.opponent_registered = false
@@ -82,6 +85,10 @@ export const useGameStore = defineStore('game', () => {
     if ('mystery_tech_state' in next || 'mystery_tech' in next) {
       useMysteryTechStore().hydrateFromSync(next.mystery_tech_state, next.mystery_tech)
     }
+    if ('tide_series_state' in next || 'tide_series' in next) {
+      const selfId = state.value.player_id || (typeof next.player_id === 'string' ? next.player_id : '')
+      useTideSeriesStore().hydrateFromSync(next.tide_series_state, next.tide_series, selfId)
+    }
     unknownFields.value = unknown
     revision.value += 1
     if (unknown.length && import.meta.env.DEV) {
@@ -95,6 +102,7 @@ export const useGameStore = defineStore('game', () => {
     useCardDrawStore().reset()
     useCardEffectsStore().reset(true)
     useMysteryTechStore().reset()
+    useTideSeriesStore().reset()
     state.value = defaultGameState()
     unknownFields.value = []
     revision.value += 1

@@ -10,6 +10,7 @@ import MutationList from '../../components/MutationList.vue'
 import StatusMonitor from './StatusMonitor.vue'
 import EffectMonitor from './EffectMonitor.vue'
 import MysteryTechBadges from './MysteryTechBadges.vue'
+import TideSeriesBadges from './TideSeriesBadges.vue'
 import { useAdaptiveGameLayout } from './useAdaptiveGameLayout'
 import { useHandFan } from './useHandFan'
 import { useFloatingDrag } from './useFloatingDrag'
@@ -2121,6 +2122,7 @@ function backToLobby(): void {
               </span>
               <StatusMonitor side="opponent" :badges="opponentEffects" />
               <MysteryTechBadges side="opponent" :effects="opponentMysteryTechs" />
+    <TideSeriesBadges />
             </div>
           </div>
 

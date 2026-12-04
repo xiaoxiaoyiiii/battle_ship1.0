@@ -1,12 +1,16 @@
 // GENERATED from backend contracts (JSON Schema). Do not edit by hand.
 // Regenerate: python -m battleship.contracts.export_schema --format ts --out frontend/src/socket/events.gen.ts
 export const CONTRACT_SCHEMA_VERSION = 1
-export const CONTRACT_SCHEMA_HASH = 'ae93727c28ff2890cfa51746e232aae95b985e7a2905320825eca809203d7635'
+export const CONTRACT_SCHEMA_HASH = '0fb9f809979fb3ade12a1ee80a0ecdb18b75251b2a248248b0ac237d2f260911'
 
 export const INBOUND_EVENTS = [
   'mystery_tech_refresh',
   'mystery_tech_choose',
   'mystery_tech_target',
+  'tide_series_select_restriction',
+  'tide_series_confirm_restriction',
+  'tide_series_select_commander',
+  'tide_series_confirm_commander',
   'connect',
   'disconnect',
   'debug_status',
@@ -78,6 +82,7 @@ export const INBOUND_EVENTS = [
 export const OUTBOUND_EVENTS = [
   'mystery_tech_state',
   'mystery_tech_public',
+  'tide_series_update',
   'spectate_frame',
   'achievements_unlocked',
   'active_effects',

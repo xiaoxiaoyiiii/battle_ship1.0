@@ -16,13 +16,13 @@ import { useCardBansStore } from './cardBans'
  */
 export type JsonObject = Record<string, unknown>
 export type LobbyFilter = 'all' | 'joinable' | 'watchable' | 'full'
-export type LobbyQueueMode = 'casual' | 'ranked' | 'mystery_tech' | null
+export type LobbyQueueMode = 'casual' | 'ranked' | 'mystery_tech' | 'tide_series' | null
 
 /** A real matchmaking pair the server already seated us into. */
 export interface MatchFoundInfo {
   playerName: string
   opponentName: string
-  mode: 'casual' | 'ranked' | 'mystery_tech'
+  mode: 'casual' | 'ranked' | 'mystery_tech' | 'tide_series'
   roomId: string
 }
 
@@ -116,6 +116,7 @@ export interface LobbySnapshot {
   queueCasual: number
   queueRanked: number
   queueMysteryTech: number
+  queueTideSeries: number
   players: LobbyPlayer[]
   rooms: LobbyRoom[]
   matches: LobbyMatch[]
@@ -215,6 +216,7 @@ function normalizeSnapshot(raw: JsonObject): LobbySnapshot {
     queueCasual: queue ? asNumber(queue.casual) : 0,
     queueRanked: queue ? asNumber(queue.ranked) : 0,
     queueMysteryTech: queue ? asNumber(queue.mystery_tech) : 0,
+    queueTideSeries: queue ? asNumber(queue.tide_series) : 0,
     players: toObjects(raw.players).map(normalizePlayer).filter((player) => player.key),
     rooms: toObjects(raw.rooms).map(normalizeRoom).filter((room) => room.roomId),
     matches: toObjects(raw.matches).map(normalizeMatch).filter((match) => match.roomId),
@@ -296,6 +298,7 @@ export const useLobbyStore = defineStore('lobby', () => {
   const queueCasual = computed(() => snapshot.value?.queueCasual ?? 0)
   const queueRanked = computed(() => snapshot.value?.queueRanked ?? 0)
   const queueMysteryTech = computed(() => snapshot.value?.queueMysteryTech ?? 0)
+  const queueTideSeries = computed(() => snapshot.value?.queueTideSeries ?? 0)
   const players = computed(() => snapshot.value?.players ?? [])
   const rooms = computed(() => snapshot.value?.rooms ?? [])
   const matches = computed(() => snapshot.value?.matches ?? [])
@@ -336,8 +339,8 @@ export const useLobbyStore = defineStore('lobby', () => {
 
   function recordQueued(payload: JsonObject | null | undefined): void {
     const mode = asString(payload?.mode)
-    queueMode.value = mode === 'ranked' || mode === 'mystery_tech' ? mode : 'casual'
-    notice.value = queueMode.value === 'ranked' ? '已加入排位匹配队列' : queueMode.value === 'mystery_tech' ? '已加入神秘科技大乱斗队列' : '已加入休闲匹配队列'
+    queueMode.value = mode === 'ranked' || mode === 'mystery_tech' || mode === 'tide_series' ? mode : 'casual'
+    notice.value = queueMode.value === 'ranked' ? '已加入排位匹配队列' : queueMode.value === 'mystery_tech' ? '已加入神秘科技大乱斗队列' : queueMode.value === 'tide_series' ? '已加入潮汐连战队列' : '已加入休闲匹配队列'
   }
 
   function recordCanceled(_payload?: JsonObject | null): void {
@@ -526,6 +529,7 @@ export const useLobbyStore = defineStore('lobby', () => {
     queueCasual,
     queueRanked,
     queueMysteryTech,
+    queueTideSeries,
     players,
     rooms,
     matches,

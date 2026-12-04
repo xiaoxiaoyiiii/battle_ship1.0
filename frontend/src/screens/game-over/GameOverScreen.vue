@@ -190,6 +190,8 @@ const modeKey = computed<MatchMode>(() =>
 )
 const modeLabel = computed(() => challenge.value ? '每日挑战 · 大师 AI' : matchModeLabel(modeKey.value))
 const seriesBlocksExit = computed(() => modeKey.value === 'tide_series' && tide.seriesAlive)
+/** 局间 Overlay 打开时整页隐藏，避免空结算/返回按钮透出抢点击。 */
+const seriesIntermission = computed(() => modeKey.value === 'tide_series' && tide.intermissionOpen)
 
 const attacks = computed(() => (Array.isArray(game.state.attacks) ? game.state.attacks : []))
 const hits = computed(() => attacks.value.filter((cell) => cell && cell.hit).length)
@@ -459,6 +461,7 @@ function openReplay(): void {
 <template>
   <section
     class="screen game-over"
+    :class="{ 'game-over--tide-held': seriesIntermission }"
     data-screen="game-over"
     data-testid="screen-game-over"
     :data-outcome="outcome"
@@ -708,6 +711,11 @@ function openReplay(): void {
 </template>
 
 <style scoped>
+
+.game-over--tide-held {
+  visibility: hidden;
+  pointer-events: none;
+}
 .game-over {
   align-items: center;
   justify-content: center;

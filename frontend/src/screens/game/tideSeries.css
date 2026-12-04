@@ -1,13 +1,14 @@
 .ts-overlay {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 120;
   display: flex;
   align-items: flex-start;
   justify-content: center;
   padding: 24px 12px 32px;
   overflow: auto;
-  background: color-mix(in srgb, #061018 72%, transparent);
+  background: color-mix(in srgb, #061018 94%, #000);
+  pointer-events: auto;
   backdrop-filter: blur(6px);
 }
 
@@ -275,4 +276,16 @@
 .ts-overlay.is-reduced .ts-card,
 .ts-overlay.is-reduced .ts-cmd {
   transition: none;
+}
+
+@media (max-width: 430px) {
+  .ts-badges {
+    width: 100%;
+    margin-top: 6px;
+    gap: 4px;
+  }
+  .ts-badge {
+    font-size: 11px;
+    padding: 3px 7px;
+  }
 }

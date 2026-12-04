@@ -2122,7 +2122,7 @@ function backToLobby(): void {
               </span>
               <StatusMonitor side="opponent" :badges="opponentEffects" />
               <MysteryTechBadges side="opponent" :effects="opponentMysteryTechs" />
-    <TideSeriesBadges />
+    <div class="tide-series-badges-wrap" data-testid="tide-series-badges-wrap"><TideSeriesBadges compact /></div>
             </div>
           </div>
 
@@ -2972,5 +2972,18 @@ function backToLobby(): void {
 .chain-fade-enter-from,.chain-fade-leave-to { opacity:0; }
 @media(prefers-reduced-motion:reduce) {
   .chain-fade-enter-active,.chain-fade-leave-active { transition:none; }
+}
+
+.tide-series-badges-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+  order: 20;
+}
+@media (max-width: 430px) {
+  .tide-series-badges-wrap {
+    margin: 4px 0 2px;
+  }
 }
 </style>

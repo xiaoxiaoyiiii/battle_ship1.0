@@ -12,7 +12,7 @@ import { useLobbyStore } from '../stores/lobby'
 import { useHomeStore } from '../stores/home'
 import { useCommandersStore } from '../stores/commanders'
 import { applyMysteryTechEvent, hydrateMysteryTechFromSync, type MysteryTechEventName } from './mysteryTech'
-import { hydrateTideSeriesFromSync, installTideSeriesListener } from './tideSeries'
+import { hydrateTideSeriesFromSync, installTideSeriesListener, maybeAdvanceTideSeriesToPlacement } from './tideSeries'
 import { applyCustomRematchStarted, applyCustomRematchState, isRematchRoute, syncCustomRematch } from './customRematch'
 import { useCustomRematchStore } from '../stores/customRematch'
 import router from '../router'
@@ -210,6 +210,7 @@ export function applySettlementEvent(
       else if (payload.state === 'placing_ships') {
         if (result.gameOver) useAudioStore(pinia).resetMatchAudio()
         result.beginMatch()
+        maybeAdvanceTideSeriesToPlacement(pinia)
       }
       break
     }
@@ -222,6 +223,8 @@ export function applySettlementEvent(
           winner: payload.winner,
           game_over_reason: payload.game_over_reason,
         })
+      } else if (payload.state === 'placing_ships') {
+        maybeAdvanceTideSeriesToPlacement(pinia)
       }
       break
     }

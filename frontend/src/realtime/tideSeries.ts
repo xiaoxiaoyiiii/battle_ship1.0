@@ -3,6 +3,9 @@ import type { AckResponse, InboundEvent } from '../socket/events.gen'
 import type { TypedSocket } from '../socket/client'
 import { useGameStore } from '../stores/game'
 import { useTideSeriesStore } from '../stores/tideSeries'
+import { useHomeStore } from '../stores/home'
+import { usePlacementStore } from '../stores/placement'
+import router from '../router'
 import type { TideRestrictionId } from '../stores/tideSeriesTypes'
 
 /**
@@ -54,7 +57,7 @@ export function hydrateTideSeriesFromSync(
   const selfId = useGameStore(pinia).state.player_id || asString(payload.player_id)
   store.hydrateFromSync(nested, flag, selfId)
   // 下一局 game_state 可能只在顶层带 restrictions_in_effect（id 列表）
-  if (Array.isArray(payload.restrictions_in_effect) && !(flag && typeof flag === 'object')) {
+  if (Array.isArray(payload.restrictions_in_effect)) {
     store.applyUpdate({
       enabled: true,
       phase: store.state.phase === 'idle' ? 'playing' : store.state.phase,
@@ -63,9 +66,44 @@ export function hydrateTideSeriesFromSync(
   }
 }
 
+
+/** 局间结束后服务端已 placing_ships，但结算页不会自己跳布船。 */
+export function shouldAdvanceTideSeriesToPlacement(opts: {
+  routeName: unknown
+  gameState: string
+  tideEnabled: boolean
+}): boolean {
+  if (!opts.tideEnabled) return false
+  if (opts.gameState !== 'placing_ships') return false
+  return opts.routeName === 'game-over'
+}
+
+/**
+ * 潮汐连战下一局开始：若还停在 /game-over，统一 replace 到 placement。
+ * 在 settlement game_state/room_sync 与 tide_series_update 后调用；幂等。
+ */
+export function maybeAdvanceTideSeriesToPlacement(pinia?: Pinia): boolean {
+  const game = useGameStore(pinia)
+  const tide = useTideSeriesStore(pinia)
+  const routeName = router.currentRoute.value.name
+  if (!shouldAdvanceTideSeriesToPlacement({
+    routeName,
+    gameState: String(game.state.state || ''),
+    tideEnabled: Boolean(tide.state.enabled),
+  })) {
+    return false
+  }
+  usePlacementStore(pinia).reset()
+  useHomeStore(pinia).placementHandled()
+  useHomeStore(pinia).clearMatchFound()
+  void router.replace({ name: 'placement' })
+  return true
+}
+
 export function installTideSeriesListener(socket: TypedSocket, pinia?: Pinia): () => void {
   return socket.on(TIDE_SERIES_UPDATE_EVENT, (payload) => {
     applyTideSeriesUpdate(payload, pinia)
+    maybeAdvanceTideSeriesToPlacement(pinia)
   })
 }
 

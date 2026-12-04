@@ -308,18 +308,36 @@ export function scoreText(score: TideSeriesScore): string {
   return `${score.self} : ${score.opponent}`
 }
 
+/**
+ * Ash: 局间 game_index 仍是刚结束局序号；_start_next_game 才 +1。
+ * 局间文案应对齐「即将开始的下一局」。
+ */
+export function upcomingGameIndex(phase: TideSeriesPhase, gameIndex: number): number {
+  const idx = Math.max(1, Number.isFinite(gameIndex) ? gameIndex : 1)
+  if (
+    phase === 'pick_restriction'
+    || phase === 'reveal_restriction'
+    || phase === 'pick_commander'
+  ) {
+    return idx + 1
+  }
+  return idx
+}
+
 export function phaseTitle(phase: TideSeriesPhase, gameIndex: number): string {
+  const n = upcomingGameIndex(phase, gameIndex)
+
   switch (phase) {
     case 'pick_restriction':
-      return `暗选限制 · 第 ${gameIndex} 局前`
+      return `暗选限制 · 第 ${n} 局前`
     case 'reveal_restriction':
-      return `限制亮出 · 第 ${gameIndex} 局`
+      return `限制亮出 · 第 ${n} 局`
     case 'pick_commander':
-      return `更换指挥官 · 第 ${gameIndex} 局`
+      return `更换指挥官 · 第 ${n} 局`
     case 'series_over':
       return '系列结束'
     case 'playing':
-      return `潮汐连战 · 第 ${gameIndex} 局`
+      return `潮汐连战 · 第 ${n} 局`
     default:
       return '潮汐连战'
   }

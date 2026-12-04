@@ -8,6 +8,7 @@ import { BOARD_SIZE, usePlacementStore } from '../../stores/placement'
 import AppOverlay from '../../components/AppOverlay.vue'
 import MutationList from '../../components/MutationList.vue'
 import CardBanStage from '../../components/CardBanStage.vue'
+import TideSeriesBadges from '../game/TideSeriesBadges.vue'
 import { getSettlementSocket } from '../../realtime/settlement'
 import { useUiStore } from '../../stores/ui'
 import { useAudioStore } from '../../stores/audio'
@@ -297,6 +298,9 @@ function returnHome(): void {
         放置你的战舰
       </h1>
       <p class="placement__lead">6×6 棋盘各放 1 格，共 {{ placement.maxShips }} 格 · 再点一次可取消</p>
+      <div class="placement__tide-badges" data-testid="placement-tide-series-badges">
+        <TideSeriesBadges />
+      </div>
     </header>
 
     <div v-if="!banBlocked" class="placement__players">
@@ -524,6 +528,7 @@ function returnHome(): void {
 </template>
 
 <style scoped>
+.placement__tide-badges { margin-top: 10px; }
 .placement__mutation-confirmation { width: min(100%, 680px); margin: 20px auto; padding: 20px; box-sizing: border-box; background: var(--surface-chamber); border: 1px solid var(--border-strong); border-radius: 10px; }
 .placement__mutation-confirmation h2 { margin: 0 0 12px; color: var(--text-primary); font-size: 20px; }
 .placement__mutation-confirmation > p { color: var(--text-secondary); font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }

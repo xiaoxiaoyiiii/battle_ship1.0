@@ -53,6 +53,7 @@ class TideSeriesFlow:
         self._publisher: EventPublisher = NullPublisher()
         self._tasks: dict[str, asyncio.Task] = {}
         self._cleanup_tokens: dict[str, int] = {}
+        self._transition_locks: dict[str, asyncio.Lock] = {}
 
     def bind(self, publisher: EventPublisher) -> None:
         self._publisher = publisher
@@ -282,10 +283,13 @@ class TideSeriesFlow:
 
     # ------------------------------------------------------------------ timers
 
-    def _arm_deadline(self, room: Room) -> None:
-        existing = self._tasks.pop(room.id, None)
+    def _cancel_deadline(self, room_id: str) -> None:
+        existing = self._tasks.pop(room_id, None)
         if existing is not None:
             existing.cancel()
+
+    def _arm_deadline(self, room: Room) -> None:
+        self._cancel_deadline(room.id)
         state = ensure_series_state(room)
         deadline = state.get("deadline_ts")
         if deadline is None:
@@ -318,7 +322,9 @@ class TideSeriesFlow:
             for pid in room.players:
                 pick = state.setdefault("picks", {}).setdefault(pid, {})
                 pick["commander_confirmed"] = True
-            await self._start_next_game(room)
+            started = await self._start_next_game(room)
+            if not started:
+                return
 
     def _all_restriction_confirmed(self, state: dict[str, Any], room: Room) -> bool:
         picks = state.get("picks") or {}
@@ -354,48 +360,62 @@ class TideSeriesFlow:
         await self.publish(room)
         self._arm_deadline(room)
 
-    async def _start_next_game(self, room: Room) -> None:
-        state = ensure_series_state(room)
-        picks = state.get("picks") or {}
-        # 应用指挥官：未选用则沿用上一局。
-        for pid, player in room.players.items():
-            chosen = (picks.get(pid) or {}).get("commander_id")
-            if chosen:
-                if self.commanders is not None:
-                    self.rooms._apply_commander(room, pid, requested_commander_id=chosen, is_ai=False)
-                else:
-                    player.commander_id = chosen
-        await self._reset_board_for_next_game(room)
-        state["game_index"] = int(state.get("game_index") or 1) + 1
-        state["phase"] = PHASE_PLAYING
-        state["deadline_ts"] = None
-        # restrictions_in_effect 已在亮出时写入，本局生效。
-        room.state = RoomState.PLACING_SHIPS
-        room.settled = False
-        room.settlement_result = None
-        room.match_id = None
-        room.winner = ""
-        room.game_over_reason = None
-        room.match_started_at = None
-        room.ban_initial_placement_complete = False
-        await self.publish(room)
-        for pid, player in room.players.items():
-            if not player.socket_id:
-                continue
-            await self._publisher.emit(
-                "game_state",
-                {
-                    "state": RoomState.PLACING_SHIPS.value,
-                    "room_id": room.id,
-                    "player_id": pid,
-                    "commander_state": commander_room_state(room, pid),
-                    "tide_series": self.public_payload(room, pid),
-                    "restrictions_in_effect": list(state.get("restrictions_in_effect") or []),
-                    **rank_payload(room),
-                },
-                to=player.socket_id,
-            )
-        await self.rooms.push_room_sync(room)
+    async def _start_next_game(self, room: Room) -> bool:
+        """从 pick_commander 进入下一局。幂等：并发/超时重复调用只生效一次。"""
+        lock = self._transition_locks.setdefault(room.id, asyncio.Lock())
+        async with lock:
+            state = ensure_series_state(room)
+            # 只允许从换将阶段进入；已 playing / series_over / 选限制 时直接忽略。
+            if state.get("phase") != PHASE_PICK_COMMANDER:
+                return False
+            # 先掐断局间超时，避免确认成功后定时器再 +1。
+            self._cancel_deadline(room.id)
+            state["deadline_ts"] = None
+            # 在任何 await 之前占用阶段，让并发二次调用在抢到锁后失败。
+            state["phase"] = PHASE_PLAYING
+            picks = state.get("picks") or {}
+            # 应用指挥官：未选用则沿用上一局。
+            for pid, player in room.players.items():
+                chosen = (picks.get(pid) or {}).get("commander_id")
+                if chosen:
+                    if self.commanders is not None:
+                        self.rooms._apply_commander(
+                            room, pid, requested_commander_id=chosen, is_ai=False
+                        )
+                    else:
+                        player.commander_id = chosen
+            await self._reset_board_for_next_game(room)
+            state["game_index"] = int(state.get("game_index") or 1) + 1
+            # restrictions_in_effect 已在亮出时写入，本局生效。
+            room.state = RoomState.PLACING_SHIPS
+            room.settled = False
+            room.settlement_result = None
+            room.match_id = None
+            room.winner = ""
+            room.game_over_reason = None
+            room.match_started_at = None
+            room.ban_initial_placement_complete = False
+            await self.publish(room)
+            for pid, player in room.players.items():
+                if not player.socket_id:
+                    continue
+                await self._publisher.emit(
+                    "game_state",
+                    {
+                        "state": RoomState.PLACING_SHIPS.value,
+                        "room_id": room.id,
+                        "player_id": pid,
+                        "commander_state": commander_room_state(room, pid),
+                        "tide_series": self.public_payload(room, pid),
+                        "restrictions_in_effect": list(
+                            state.get("restrictions_in_effect") or []
+                        ),
+                        **rank_payload(room),
+                    },
+                    to=player.socket_id,
+                )
+            await self.rooms.push_room_sync(room)
+            return True
 
     async def _reset_board_for_next_game(self, room: Room) -> None:
         room.attack_order = []

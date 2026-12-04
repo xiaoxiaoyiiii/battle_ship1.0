@@ -887,6 +887,10 @@ class MagicService:
             if self.rooms.get_room(room.id) is not room or room.state == RoomState.GAME_OVER:
                 return dict(FINISHED_GAME)
         if kind == "shenji_redeploy":
+            from ..domain.tide_series.effects import ship_return_blocked
+            if ship_return_blocked(room):
+                await self._finish_placement(room, player_id, kind)
+                return {"status": "success", "message": "停航回港：回场结算无效"}
             targets = list(room.game_effects.get("shenji_redeploy_ships") or [])
             revived = None
             while targets:
@@ -912,6 +916,10 @@ class MagicService:
             self._clear_attacks_on_cells(room, player_id, revived.positions)
             message = f"神机妙算：战舰已重新部署到 ({x},{y})"
         elif kind == "revive":
+            from ..domain.tide_series.effects import ship_return_blocked
+            if ship_return_blocked(room):
+                await self._finish_placement(room, player_id, kind)
+                return {"status": "success", "message": "停航回港：回场结算无效"}
             if not caster.sunken_ships:
                 await self._finish_placement(room, player_id, kind)
                 return {"status": "error", "message": "没有可复活的战舰"}
@@ -1220,6 +1228,9 @@ class MagicService:
         replay_rules.note_chain(room, list(room.chain) + [item])
         replay_rules.note_card_played(room, player_id, card)
 
+        from ..domain.tide_series.effects import shallow_chain_blocks
+        if shallow_chain_blocks(room, len(room.chain)):
+            return {"status": "error", "message": "浅层连锁：一条连锁最多 2 环"}
         room.chain.append(item)
         collection_rules.note_play(room,player_id,card.name)
         record_card_play(room, player_id, now=self.clock())
@@ -1389,6 +1400,9 @@ class MagicService:
             commander_id=cmd.id,
             skill_id=skill.id,
         )
+        from ..domain.tide_series.effects import shallow_chain_blocks
+        if shallow_chain_blocks(room, len(room.chain)):
+            return {"status": "error", "message": "浅层连锁：一条连锁最多 2 环"}
         room.chain.append(item)
         replay_rules.note_chain(room, list(room.chain))
         await self._add_log(
@@ -1784,6 +1798,9 @@ class MagicService:
             replay_rules.note_chain(room, list(room.chain) + [item])
             replay_rules.note_card_played(room, str(player_id), card, chained=True)
 
+            from ..domain.tide_series.effects import shallow_chain_blocks
+            if shallow_chain_blocks(room, len(room.chain)):
+                return {"status": "error", "message": "浅层连锁：一条连锁最多 2 环"}
             room.chain.append(item)
             collection_rules.note_play(room,str(player_id),card.name)
             record_card_play(room, str(player_id), now=self.clock())

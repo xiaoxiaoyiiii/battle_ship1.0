@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 OUTBOUND_EVENTS: tuple[str, ...] = (
     'mystery_tech_state',
     'mystery_tech_public',
+    'tide_series_update',
     "spectate_frame",
     "achievements_unlocked",
     "active_effects",

@@ -45,6 +45,9 @@ def init_shared_deck(
     if room.magic_deck or (room.ban_enabled and room.magic_deck_initialized):
         return
     source = list(cards if cards is not None else DECK_CARDS)
+    if cards is None and getattr(room, "tide_series", False):
+        from ..tide_series.effects import filter_deck_cards
+        source = filter_deck_cards(room, source)
     deck = [card for card in bans.filter_cards(room, source) if card.name not in HIDDEN_CARD_NAMES]
     (rng or random).shuffle(deck)
     room.magic_deck = deck
@@ -122,6 +125,9 @@ def revive_sunken_ships(
 
     player = room.players.get(owner_id)
     if player is None or count <= 0:
+        return 0
+    from ..tide_series.effects import ship_return_blocked
+    if ship_return_blocked(room):
         return 0
     revived = 0
     capacity = int(player.max_ships or 6)

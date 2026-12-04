@@ -1002,6 +1002,13 @@ class RoomService:
             if room.state == RoomState.GAME_OVER:
                 room.disconnected.pop(player_id, None)
                 return
+            if room.state == RoomState.TIDE_SERIES_INTERMISSION:
+                room.disconnected.pop(player_id, None)
+                gameplay = getattr(self, "gameplay", None)
+                flow = getattr(gameplay, "tide_series", None) if gameplay is not None else None
+                if flow is not None:
+                    await flow.forfeit_intermission(room, player_id)
+                return
             room.disconnected.pop(player_id, None)
 
             other_id = opponent_of(room, player_id)
@@ -1045,6 +1052,11 @@ class RoomService:
     async def _cleanup_room_after(self, room_id: str, delay: float,
                                   reason: str = "对局已结束") -> None:
         await asyncio.sleep(delay)
+        room = self.rooms.get(room_id)
+        if room is not None and getattr(room, "tide_series", False):
+            state = getattr(room, "tide_series_state", None) or {}
+            if state.get("phase") != "series_over":
+                return
         self._drop_room(room_id, reason)
 
     # ------------------------------------------------------------------ rooms

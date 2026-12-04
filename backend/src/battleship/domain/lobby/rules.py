@@ -120,12 +120,14 @@ def lobby_counters(
     entries = list(queue)
     ranked = sum(1 for entry in entries if entry.get("mode") == "ranked")
     mystery_tech = sum(1 for entry in entries if entry.get("mode") == "mystery_tech")
+    tide_series = sum(1 for entry in entries if entry.get("mode") == "tide_series")
     return LobbyCounters(
         online_count=len(presence_rows),
         queue={
-            "casual": len(entries) - ranked - mystery_tech,
+            "casual": len(entries) - ranked - mystery_tech - tide_series,
             "ranked": ranked,
             "mystery_tech": mystery_tech,
+            "tide_series": tide_series,
         },
         joinable_rooms=visible_rooms(rooms, set(presence_rows)),
     )

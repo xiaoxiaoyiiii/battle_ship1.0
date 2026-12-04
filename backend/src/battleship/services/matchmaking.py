@@ -2,7 +2,7 @@
 
 The socket adapter only translates frames; every rule lives here:
 
-* mode is the literal `ranked`, `casual`, or `mystery_tech` (anything else is casual);
+* mode is the literal `ranked`, `casual`, `mystery_tech`, or `tide_series` (anything else is casual);
 * ranked requires an account (guest ranked rooms could never be persisted);
 * the cumulative ban gate uses CAP_RANKED for ranked and CAP_MATCH for casual
   and mystery_tech (one capability for both would either disable casual at level 1
@@ -48,21 +48,23 @@ logger = get_logger("matchmaking")
 MATCH_MODE_CASUAL = "casual"
 MATCH_MODE_RANKED = "ranked"
 MATCH_MODE_MYSTERY_TECH = "mystery_tech"
-MATCH_MODES = (MATCH_MODE_CASUAL, MATCH_MODE_RANKED, MATCH_MODE_MYSTERY_TECH)
+MATCH_MODE_TIDE_SERIES = "tide_series"
+MATCH_MODES = (MATCH_MODE_CASUAL, MATCH_MODE_RANKED, MATCH_MODE_MYSTERY_TECH, MATCH_MODE_TIDE_SERIES)
 
 
 def normalize_match_mode(value: Any) -> str:
-    """Only the literals 'ranked' and 'mystery_tech' open those queues; everything else is casual.
+    """Only exact literals open special queues; everything else is casual.
 
     Deliberately not case-insensitive: a typo must not put a guest into the
     ranked pool (where the match can never be persisted), and must not mix a
-    typo into the independent mystery_tech pool either. Guessing what the
-    client meant is how two behaviours drift apart.
+    typo into the independent mystery_tech or tide_series pools either.
     """
     if value == MATCH_MODE_RANKED:
         return MATCH_MODE_RANKED
     if value == MATCH_MODE_MYSTERY_TECH:
         return MATCH_MODE_MYSTERY_TECH
+    if value == MATCH_MODE_TIDE_SERIES:
+        return MATCH_MODE_TIDE_SERIES
     return MATCH_MODE_CASUAL
 
 
@@ -257,6 +259,7 @@ class MatchmakingService:
         mode = first.get("mode")
         room.ranked = mode == MATCH_MODE_RANKED
         room.mystery_tech = mode == MATCH_MODE_MYSTERY_TECH
+        room.tide_series = mode == MATCH_MODE_TIDE_SERIES
         room.ranked_season_id = first.get('ranked_season_id') if room.ranked else None
         room.ban_enabled = room.ranked
         if room.ranked:
@@ -290,6 +293,11 @@ class MatchmakingService:
         room.transition(RoomState.PLACING_SHIPS)
         self.rooms.rooms[room.id] = room
         self.rooms.bans.start(room)
+        if room.tide_series:
+            from .tide_series import TideSeriesFlow
+            # 轻量引导：匹配服务不持有 Flow 实例时仍写入系列状态。
+            from ..domain.tide_series import empty_series_state
+            room.tide_series_state = empty_series_state(seat_ids=list(room.players))
         return room, first, second
 
     async def _announce(self, matched: list[tuple[Room, dict, dict]]) -> None:

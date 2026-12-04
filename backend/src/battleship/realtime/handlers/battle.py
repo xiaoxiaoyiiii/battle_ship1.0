@@ -32,6 +32,22 @@ def register_battle_handlers(
     async def mystery_tech_target(sid: str, data: dict[str, Any] | None = None) -> dict:
         return await gameplay.mystery_tech_target(await connection_from_sio(sio, sid), data)
 
+    @sio.on("tide_series_select_restriction")
+    async def tide_series_select_restriction(sid: str, data: dict[str, Any] | None = None) -> dict:
+        return await gameplay.tide_series_select_restriction(await connection_from_sio(sio, sid), data)
+
+    @sio.on("tide_series_confirm_restriction")
+    async def tide_series_confirm_restriction(sid: str, data: dict[str, Any] | None = None) -> dict:
+        return await gameplay.tide_series_confirm_restriction(await connection_from_sio(sio, sid), data)
+
+    @sio.on("tide_series_select_commander")
+    async def tide_series_select_commander(sid: str, data: dict[str, Any] | None = None) -> dict:
+        return await gameplay.tide_series_select_commander(await connection_from_sio(sio, sid), data)
+
+    @sio.on("tide_series_confirm_commander")
+    async def tide_series_confirm_commander(sid: str, data: dict[str, Any] | None = None) -> dict:
+        return await gameplay.tide_series_confirm_commander(await connection_from_sio(sio, sid), data)
+
     @sio.on("place_ships")
     async def place_ships(sid: str, data: dict[str, Any] | None = None) -> dict:
         connection = await connection_from_sio(sio, sid)

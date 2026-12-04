@@ -37,6 +37,7 @@ class RoomState(str, Enum):
     MYSTERY_TECH_SELECTION = "mystery_tech_selection"
     MYSTERY_TECH_RESOLUTION = "mystery_tech_resolution"
     ATTACKING = "attacking"
+    TIDE_SERIES_INTERMISSION = "tide_series_intermission"
     GAME_OVER = "game_over"
 
 
@@ -64,7 +65,10 @@ ROOM_STATE_TRANSITIONS: dict[RoomState, frozenset[RoomState]] = {
     RoomState.ATTACKING: frozenset(
         {RoomState.GAME_OVER, RoomState.ROCK_PAPER_SCISSORS, RoomState.PLACING_SHIPS, RoomState.MYSTERY_TECH_SELECTION}
     ),
-    RoomState.GAME_OVER: frozenset(),
+    RoomState.TIDE_SERIES_INTERMISSION: frozenset(
+        {RoomState.PLACING_SHIPS, RoomState.GAME_OVER}
+    ),
+    RoomState.GAME_OVER: frozenset({RoomState.TIDE_SERIES_INTERMISSION, RoomState.PLACING_SHIPS}),
 }
 
 
@@ -195,6 +199,8 @@ def opponent_of(room: "Room", player_id: str) -> str | None:
 
 
 def room_match_mode(room: "Room") -> str:
+    if getattr(room, "tide_series", False):
+        return 'tide_series'
     if room.mystery_tech:
         return 'mystery_tech'
     return "ranked" if bool(getattr(room, "ranked", False)) else "casual"
@@ -301,6 +307,8 @@ class Room:
     ranked: bool = False
     mystery_tech: bool = False
     mystery_tech_state: dict[str, Any] = field(default_factory=dict)
+    tide_series: bool = False
+    tide_series_state: dict[str, Any] = field(default_factory=dict)
     ranked_season_id: str | None = None
     admin_test: bool = False
     matchmade: bool = False

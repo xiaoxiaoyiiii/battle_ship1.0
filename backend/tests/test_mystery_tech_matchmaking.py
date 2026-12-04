@@ -167,7 +167,7 @@ def test_lobby_counters_split_mystery_tech_out_of_casual():
         {"sid": "t2", "mode": "mystery_tech"},
     ]
     counters = lobby_counters([], {}, queue)
-    assert counters.queue == {"casual": 2, "ranked": 1, "mystery_tech": 2}
+    assert counters.queue == {"casual": 2, "ranked": 1, "mystery_tech": 2, "tide_series": 0}
 
 
 def test_matchmade_mystery_tech_uses_casual_rewards_and_forfeit_skips_mmr(application):

@@ -101,6 +101,9 @@ def commander_skill_error(
         return "无效的房间或玩家"
     if not is_commander_skill_enabled(room):
         return "每日挑战模式不开放指挥官技能"
+    from ..tide_series.effects import commander_locked
+    if commander_locked(room):
+        return "将令搁置：本局不能发动指挥官主动技能"
     if _state_val(room) != RoomState.ATTACKING.value:
         return "当前阶段无法发动指挥官技能"
 

@@ -443,6 +443,10 @@ def create_application(settings: Settings | None = None,
     # through the same attack rules, and disconnect forfeits settle for real.
     gameplay.fire_hook = battle.fire
     rooms.forfeit_hook = battle.settle_forfeit
+    rooms.gameplay = gameplay
+    gameplay.tide_series.database = database
+    gameplay.tide_series.commanders = commanders
+    battle.tide_series = gameplay.tide_series
     lobby = LobbyService(rooms, presence, database)
     # Ticket #16: queue/pairing plus the ban gates live in the service; the ban
     # gate is the same AuthService instance used by the HTTP dependencies.

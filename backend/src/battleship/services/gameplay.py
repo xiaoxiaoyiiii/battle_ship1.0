@@ -127,13 +127,17 @@ class GameplayService:
         self.round_end_hook: Callable[[Room], Any] | None = None
         self.priority = PhasePriority(self)
         from ..domain.mystery_tech.flow import MysteryTechFlow
+        from .tide_series import TideSeriesFlow
         self.mystery_tech = MysteryTechFlow(self)
+        self.tide_series = TideSeriesFlow(self.rooms, rng=self.rng, clock=self.clock)
         self.rooms.priority_decline_hook = self.priority.decline
 
     # ------------------------------------------------------------------ wiring
 
     def bind(self, publisher: EventPublisher) -> None:
         self._publisher = publisher
+        if getattr(self, "tide_series", None) is not None:
+            self.tide_series.bind(publisher)
 
     def start(self) -> None:
         """Start the turn watchdog on the running event loop (idempotent)."""
@@ -274,7 +278,8 @@ class GameplayService:
     @staticmethod
     def _tech_prepare_count(room: Room, player_id: str, base: int) -> int:
         from ..domain.mystery_tech.effects import prepare_draw_count
-        return prepare_draw_count(room, player_id, base)
+        from ..domain.tide_series.effects import apply_reduced_draw
+        return apply_reduced_draw(room, prepare_draw_count(room, player_id, base))
 
     @guard_phase_write
     async def mystery_tech_refresh(self, connection: Connection, data=None) -> dict:
@@ -309,6 +314,43 @@ class GameplayService:
         await self.mystery_tech.sweep(room, self.clock())
         error = await self.mystery_tech.target(room, pid, data)
         return {'status': 'error', 'message': error} if error else {'status': 'success'}
+
+    async def _apply_opening_reveal(self, room: Room) -> None:
+        from ..domain.tide_series.effects import opening_reveal_ships, has_restriction
+        if not has_restriction(room, "opening_reveal"):
+            return
+        revealed = opening_reveal_ships(room, rng=self.rng)
+        for pid, ship in revealed.items():
+            if ship is None:
+                continue
+            opponent_id = room.opponent_of(pid)
+            opponent = room.players.get(opponent_id) if opponent_id else None
+            if opponent is None or not opponent.socket_id:
+                continue
+            await self._publisher.emit(
+                "revealed_positions",
+                {
+                    "positions": [{"x": pos.x, "y": pos.y} for pos in ship.positions],
+                    "reason": "opening_reveal",
+                    "owner_id": pid,
+                },
+                to=opponent.socket_id,
+            )
+        if self.magic is not None:
+            await self.magic._emit_ships_updated(room)
+
+    async def tide_series_select_restriction(self, connection: Connection, data=None) -> dict:
+        return await self.tide_series.select_restriction(connection, data)
+
+    async def tide_series_confirm_restriction(self, connection: Connection, data=None) -> dict:
+        return await self.tide_series.confirm_restriction(connection, data)
+
+    async def tide_series_select_commander(self, connection: Connection, data=None) -> dict:
+        return await self.tide_series.select_commander(connection, data)
+
+    async def tide_series_confirm_commander(self, connection: Connection, data=None) -> dict:
+        return await self.tide_series.confirm_commander(connection, data)
+
 
     async def _emit_message(self, room: Room, player_id: str, note: str) -> None:
         player = room.players.get(player_id)
@@ -394,6 +436,7 @@ class GameplayService:
                 room.state = RoomState.ROCK_PAPER_SCISSORS
                 room.rps_choices = {}
                 room.rps_processed = False
+                await self._apply_opening_reveal(room)
                 await self.mystery_tech.begin(room)
                 await self._publisher.emit(
                     "game_state",

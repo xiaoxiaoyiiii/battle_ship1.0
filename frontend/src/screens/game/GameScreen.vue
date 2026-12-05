@@ -1780,18 +1780,6 @@ async function sendChat(): Promise<void> {
   }
 }
 
-function installShotDiscardHook(): void {
-  const boot = (window as unknown as { __BOOT__?: { build_id?: string } }).__BOOT__
-  if (!boot?.build_id || !String(boot.build_id).includes('known-issues')) return
-  ;(window as unknown as { __SHOT_OPEN_DISCARD__?: (cards: DiscardCard[]) => void }).__SHOT_OPEN_DISCARD__ = (cards) => {
-    discardCards.value = cards
-    discardOpen.value = true
-    discardLoading.value = false
-    discardError.value = ''
-  }
-}
-installShotDiscardHook()
-
 async function openDiscard(): Promise<void> {
   discardOpen.value = true
   discardLoading.value = true

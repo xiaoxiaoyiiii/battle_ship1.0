@@ -20,6 +20,7 @@ from ...contracts.identity import RoomKind
 from .. import mutations as mutation_rules
 from .. import bans as ban_rules
 from ..magic import interaction as interaction_rules
+from ..skins import public_skin_id
 from .models import (
     PUBLIC_EFFECT_FLAGS,
     Player,
@@ -85,21 +86,31 @@ def _value(value: Any) -> Any:
 
 
 def card_payload(card: Any) -> dict[str, Any]:
-    """Serialize a card exactly like the legacy `__dict__` dump did."""
+    """Serialize a card exactly like the legacy `__dict__` dump did.
+
+    已打出/弃牌副本若带冻结 `skin_id`，经 `public_skin_id` 白名单后写入；
+    默认卡面省略该键。未打出手牌不应携带选用皮肤。
+    """
 
     if isinstance(card, dict):
-        return {
+        payload = {
             "name": card.get("name"),
             "speed": card.get("speed"),
             "type": card.get("type"),
             "description": card.get("description"),
         }
-    return {
-        "name": getattr(card, "name", None),
-        "speed": getattr(card, "speed", None),
-        "type": getattr(card, "type", None),
-        "description": getattr(card, "description", None),
-    }
+        raw_skin = card.get("skin_id")
+    else:
+        payload = {
+            "name": getattr(card, "name", None),
+            "speed": getattr(card, "speed", None),
+            "type": getattr(card, "type", None),
+            "description": getattr(card, "description", None),
+        }
+        raw_skin = getattr(card, "skin_id", None)
+    if skin_id := public_skin_id(raw_skin, payload.get("name")):
+        payload["skin_id"] = skin_id
+    return payload
 
 
 #: 多回合持续效果：`room.game_effects` 键 → 卡名（与 services/magic.py 同一份口径）。

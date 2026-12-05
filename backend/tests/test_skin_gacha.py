@@ -27,6 +27,7 @@ from battleship.domain.gacha import draw_many, roll_kind, roll_skin, summarize
 from battleship.domain.magic.cards import CARD_BY_NAME
 from battleship.domain.magic.chain import ChainItem, ChainResult
 from battleship.domain.replay import _chain_items
+from dataclasses import replace
 from battleship.domain.room.sync import card_payload
 from battleship.domain.skins import SKINS, SKINS_BY_CARD_NAME, SKINS_BY_ID, public_skin_id
 from battleship.domain.spectate.rules import PREVIEW_KEYS, sanitize_preview_item
@@ -405,6 +406,12 @@ def test_public_payloads_include_skin_and_hands_do_not():
     hand = card_payload(CARD_BY_NAME["看破！"])
     assert set(hand) == {"name", "speed", "type", "description"}
     assert "skin_id" not in hand
+
+    discarded = replace(CARD_BY_NAME["看破！"], skin_id="neon-kanpo")
+    discard_row = card_payload(discarded)
+    assert discard_row["skin_id"] == "neon-kanpo"
+    assert "skin_id" not in card_payload(replace(CARD_BY_NAME["看破！"], skin_id=None))
+    assert "skin_id" not in card_payload(replace(CARD_BY_NAME["看破！"], skin_id="neon-shiling"))
 
     class _Card:
         name = "看破！"

@@ -26,6 +26,7 @@ import json
 import random
 import time
 import uuid
+from dataclasses import replace
 from typing import Any, Awaitable, Callable
 
 from ..domain import battle as battle_rules
@@ -90,6 +91,7 @@ from ..domain.room import (
     is_ship_alive,
 )
 from ..domain.room.sync import _effect_badges, _card_unavailable_reasons, _spectate_chain_payload, card_payload
+from ..domain.skins import public_skin_id
 from ..infra.logging import get_logger
 from ..infra.timers import TaskRegistry
 from .rooms import Connection, EventPublisher, NullPublisher, RoomService
@@ -1205,20 +1207,19 @@ class MagicService:
             if candidate.name == card.name and candidate.speed == card.speed:
                 player.magic_hand.pop(index)
                 break
+        played, mastery_tier, frozen_skin = self._freeze_play_card(player, card)
         if card.type != "场地":
-            room.magic_discard.append(card)
-            await self._emit_card_discarded(room, player_id, card, "play")
+            room.magic_discard.append(played)
+            await self._emit_card_discarded(room, player_id, played, "play")
         await self._emit_hand(player)
         # Replay: the card leaves the hand at this instant, not at resolution.
         # The step also carries the stack *including* this card (note_chain),
         # so the replay top bar can show the chain of every play.
-        item = ChainItem(player_id, card, targets, self.clock())
-        collection = getattr(self.rooms,'collection',None)
-        if collection:
-            item.mastery_tier = collection.selected_tier(player.user_id,card.name)
-            item.skin_id = collection.selected_skin(player.user_id,card.name)
+        item = ChainItem(player_id, played, targets, self.clock())
+        item.mastery_tier = mastery_tier
+        item.skin_id = frozen_skin
         replay_rules.note_chain(room, list(room.chain) + [item])
-        replay_rules.note_card_played(room, player_id, card)
+        replay_rules.note_card_played(room, player_id, played)
 
         room.chain.append(item)
         collection_rules.note_play(room,player_id,card.name)
@@ -1771,18 +1772,17 @@ class MagicService:
                 if candidate.name == card.name and candidate.speed == card.speed:
                     player.magic_hand.pop(index)
                     break
-            room.magic_discard.append(card)
-            await self._emit_card_discarded(room, str(player_id), card, "chain")
+            played, mastery_tier, frozen_skin = self._freeze_play_card(player, card)
+            room.magic_discard.append(played)
+            await self._emit_card_discarded(room, str(player_id), played, "chain")
             await self._emit_hand(player)
             # Replay: chained play is a play, recorded at the same moment; the
             # step carries the stack after this play (same single seam).
-            item = ChainItem(str(player_id), card, targets, self.clock())
-            collection = getattr(self.rooms,'collection',None)
-            if collection:
-                item.mastery_tier = collection.selected_tier(player.user_id,card.name)
-                item.skin_id = collection.selected_skin(player.user_id,card.name)
+            item = ChainItem(str(player_id), played, targets, self.clock())
+            item.mastery_tier = mastery_tier
+            item.skin_id = frozen_skin
             replay_rules.note_chain(room, list(room.chain) + [item])
-            replay_rules.note_card_played(room, str(player_id), card, chained=True)
+            replay_rules.note_card_played(room, str(player_id), played, chained=True)
 
             room.chain.append(item)
             collection_rules.note_play(room,str(player_id),card.name)
@@ -3027,6 +3027,20 @@ class MagicService:
     @staticmethod
     def _top_ship_pick(room: Room, player_id: str) -> dict[str, Any] | None:
         return interaction_rules.top_ship_pick(room, player_id)
+
+
+    def _freeze_play_card(self, player, card):
+        """出牌瞬间冻结皮肤到卡副本；默认卡面保持原对象。"""
+        mastery = 0
+        skin = None
+        collection = getattr(self.rooms, "collection", None)
+        if collection is not None and player is not None:
+            mastery = collection.selected_tier(player.user_id, card.name) or 0
+            skin = public_skin_id(
+                collection.selected_skin(player.user_id, card.name), card.name
+            )
+        played = replace(card, skin_id=skin) if skin else card
+        return played, mastery, skin
 
     async def get_discard_pile(self, connection: Connection,
                                data: dict[str, Any] | None = None) -> dict:

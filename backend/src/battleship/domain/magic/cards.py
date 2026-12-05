@@ -12,7 +12,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -33,6 +33,8 @@ class MagicCard:
     speed: int
     type: str
     description: str
+    # 仅已打出/弃牌副本可带冻结皮肤；牌表与手牌保持 None，不进 to_payload。
+    skin_id: str | None = field(default=None, compare=False, hash=False)
 
     def to_payload(self) -> dict[str, Any]:
         """Frozen wire shape: the legacy `__dict__` dump had exactly these keys."""

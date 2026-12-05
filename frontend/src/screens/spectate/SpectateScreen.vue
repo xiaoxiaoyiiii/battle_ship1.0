@@ -60,7 +60,7 @@ async function chat(): Promise<void> { if ((await sendSpectateChat(draft.value))
           <details class="viewing__panel" :open="wide"><summary>对局记录</summary><ol class="viewing__logs"><li v-for="(log,i) in store.logs" :key="i">{{ log.text }}</li></ol></details>
         </aside>
       </div>
-      <ViewingAnimationLayer :cue="visual.cue" :progress="visual.progress" context="spectate" />
+      <ViewingAnimationLayer :cue="visual.cue" :progress="visual.progress" :playing="visual.playing" context="spectate" />
     </template>
     <p v-else class="viewing__error" role="status">{{ store.phase === 'ended' ? '本场对局已结束。' : '正在连接观战席…' }}</p>
   </section>

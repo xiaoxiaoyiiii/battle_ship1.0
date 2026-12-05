@@ -262,16 +262,45 @@
 
 @media (max-width: 720px) {
   .mt-overlay { padding: 8px; align-items: flex-start; }
-  .mt-panel { padding: 14px 12px 16px; border-radius: 12px; }
+  .mt-panel {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 16px);
+    padding: 14px 12px 0;
+    border-radius: 12px;
+    overflow: hidden;
+  }
   .mt-panel__title { font-size: 18px; }
-  .mt-cards { grid-template-columns: 1fr; }
+  .mt-panel__head { flex-shrink: 0; }
+  .mt-cards {
+    grid-template-columns: 1fr;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding-bottom: 4px;
+  }
   .mt-card { min-height: 0; }
-  .mt-card__crest { height: 48px; }
+  .mt-card__crest { height: 40px; margin-bottom: 8px; font-size: 28px; }
   .mt-card__orbit { top: -23px; }
   .mt-card.is-mythic .mt-card__orbit { top: -22px; }
   .mt-card.is-mythic .mt-card__orbit--outer { top: -40px; }
+  .mt-card__name { font-size: 16px; }
+  .mt-card__desc { font-size: 12px; line-height: 1.45; }
   .mt-countdown { min-width: 72px; }
   .mt-countdown b { font-size: 22px; }
+  .mt-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    flex-shrink: 0;
+    margin: 0 -12px;
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--panel-line, rgba(255,255,255,.14));
+    background: color-mix(in srgb, var(--surface-chamber, #10202b) 96%, #000);
+  }
+  .mt-lock { min-height: 44px; width: 100%; }
+  .mt-actions .mt-status { width: 100%; }
+  .mt-actions { flex-direction: column; align-items: stretch; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -298,14 +327,36 @@ html[data-motion='reduced'] .mt-card__crest { animation: none !important; }
 
 /* 宽屏徽章跟在玩家卡片里；窄屏 HUD 高度固定，改放到标题栏下方整行，避免重叠。 */
 .mt-tech-hud-row { display: none; }
+.mt-tech-hud-group { display: contents; }
+.mt-tech-hud-label { display: none; }
 .game[data-layout='compact'] .arena-player .mt-tech-rack { display: none; }
 .game[data-layout='compact'] .mt-tech-hud-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
   padding: 2px 8px 8px;
   min-height: 0;
+}
+.game[data-layout='compact'] .mt-tech-hud-group {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.game[data-layout='compact'] .mt-tech-hud-group:has(.mt-tech-rack) {
+  display: flex;
+}
+.game[data-layout='compact'] .mt-tech-hud-label {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-width: 2em;
+  padding: 1px 0;
+  color: var(--text-secondary, #9bb3bf);
+  font-size: 10px;
+  letter-spacing: .04em;
 }
 .game[data-layout='compact'] .mt-tech-hud-row .mt-tech-rack { margin-top: 0; }
 .game[data-layout='compact'] .mt-tech-chip { font-size: 10px; padding: 1px 6px; }

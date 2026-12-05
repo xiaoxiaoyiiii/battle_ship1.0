@@ -10,7 +10,7 @@ import { resolveCardArtUrl } from '../../cards/skinArt'
 import { createChainSkinFaces } from '../game/chainSkinFaces'
 import type { Json } from './types'
 
-const props = withDefaults(defineProps<{ cue: Json | null; progress: number; context?: 'spectate' | 'replay' }>(), { context: 'spectate' })
+const props = withDefaults(defineProps<{ cue: Json | null; progress: number; playing?: boolean; context?: 'spectate' | 'replay' }>(), { playing: true, context: 'spectate' })
 const canvas = ref<HTMLCanvasElement | null>(null), art = new Map<string, HTMLImageElement>()
 const commander = computed(() => commanderPresentation(props.cue))
 function image(name: string, skinId?: string | null): HTMLImageElement | null {
@@ -19,14 +19,18 @@ function image(name: string, skinId?: string | null): HTMLImageElement | null {
   if (!img) { const url = resolveCardArtUrl(name, skinId); if (!url) return null; img = new Image(); img.src = url; art.set(key, img) }
   return img.complete && img.naturalWidth ? img : null
 }
-// 公开连锁牌的动态皮肤（只认 cue 里的 skin_id）。播放进度驱动重绘；暂停时由皮肤时钟合并请求一次重绘。
+// 公开连锁牌的动态皮肤（只认 cue 里的 skin_id）。播放进度驱动重绘；暂停时不接受皮肤时钟的全屏 30fps 重绘。
 let pendingDraw = 0
 function requestDraw(): void {
-  if (pendingDraw || typeof requestAnimationFrame === 'undefined') return
+  // 暂停时降为 static：忽略皮肤帧回调，避免全屏 30fps 重绘。
+  if (!props.playing || pendingDraw || typeof requestAnimationFrame === 'undefined') return
   pendingDraw = requestAnimationFrame(() => { pendingDraw = 0; draw() })
 }
 function redrawViewport(): void {
-  if (props.cue) requestDraw()
+  if (props.cue) {
+    if (props.playing) requestDraw()
+    else void nextTick(draw)
+  }
 }
 const skinFaces = createChainSkinFaces(props.context, requestDraw)
 function rect(selector: string): EffectRect | null {
@@ -113,9 +117,15 @@ function draw(): void {
 }
 function paint(c: HTMLCanvasElement, cue: Json): void {
   const ratio = Math.min(2, devicePixelRatio || 1), width = innerWidth, height = innerHeight
-  c.width = width * ratio; c.height = height * ratio
+  const nextW = Math.round(width * ratio), nextH = Math.round(height * ratio)
+  // 只在尺寸变化时重设背板，避免每帧清空并重分配全屏画布。
+  if (c.width !== nextW || c.height !== nextH) {
+    c.width = nextW
+    c.height = nextH
+  }
   const ctx = c.getContext('2d'); if (!ctx) return
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+  ctx.clearRect(0, 0, width, height)
   const progress = props.progress
   if (commander.value) {
     paintCommander(ctx, commander.value, progress)
@@ -158,7 +168,7 @@ function paint(c: HTMLCanvasElement, cue: Json): void {
   if (!frame) return
   drawChainFrame(ctx, frame, planChainStage({ width, height, count: frame.cue.cards.length, insets: { top: 0, right: 0, bottom: 0, left: 0 } }), image, skinFaces.lookup)
 }
-watch(() => [props.cue, props.progress], () => void nextTick(draw), { flush: 'post' })
+watch(() => [props.cue, props.progress, props.playing], () => void nextTick(draw), { flush: 'post' })
 onMounted(() => {
   void preloadCommanderSkillArt().then(draw)
   warmCardEffectCaches()

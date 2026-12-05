@@ -45,11 +45,24 @@ function rank(entry: Entry) {
     + (entry.options.context === 'reveal' ? 1e6 : 0) + entry.id
 }
 
+/** 同时跑 subtle 的可见上限；其余降为 static。full=1 限制保持不变。 */
+const MAX_SUBTLE = 4
+
 function refresh() {
   const candidates = [...entries].filter((entry) => active(entry) && entry.options.tier === 'limited')
   const full = candidates.sort((a, b) => rank(b) - rank(a))[0]
+  const subtlePool = [...entries]
+    .filter((entry) => active(entry) && entry !== full)
+    .sort((a, b) => rank(b) - rank(a))
+  const subtle = new Set(subtlePool.slice(0, MAX_SUBTLE))
   entries.forEach((entry) => {
-    const next: SkinMotionLevel = !active(entry) ? 'static' : entry === full ? 'full' : 'subtle'
+    const next: SkinMotionLevel = !active(entry)
+      ? 'static'
+      : entry === full
+        ? 'full'
+        : subtle.has(entry)
+          ? 'subtle'
+          : 'static'
     if (next !== entry.level) {
       entry.level = next
       if (next === 'static') entry.last = undefined

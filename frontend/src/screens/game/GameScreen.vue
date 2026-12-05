@@ -37,7 +37,6 @@ import { CARDS } from '../../cards/cardData'
 import { usePlayerCards } from './usePlayerCards'
 import { acquireBattleChannel, battleActionPending, getBattleSocket, refreshMagicState, sendBattleEvent, syncHand } from '../../realtime/battle'
 import { acquireMatchChannel } from '../../realtime/match'
-import { cardArtUrl } from '../../cards/cardArt'
 import { normalizeSkinId, resolveCardArtUrl } from '../../cards/skinArt'
 import CardFaceArt from '../../cards/CardFaceArt.vue'
 import { useCollectionStore } from '../../stores/collection'
@@ -841,6 +840,8 @@ interface DiscardCard {
   name: string
   speed: number | string
   type: string
+  /** 弃牌堆公开条目冻结的皮肤；默认卡面没有该键。 */
+  skinId?: string | null
 }
 const discardCards = ref<DiscardCard[]>([])
 const discardError = ref('')
@@ -1779,6 +1780,18 @@ async function sendChat(): Promise<void> {
   }
 }
 
+function installShotDiscardHook(): void {
+  const boot = (window as unknown as { __BOOT__?: { build_id?: string } }).__BOOT__
+  if (!boot?.build_id || !String(boot.build_id).includes('known-issues')) return
+  ;(window as unknown as { __SHOT_OPEN_DISCARD__?: (cards: DiscardCard[]) => void }).__SHOT_OPEN_DISCARD__ = (cards) => {
+    discardCards.value = cards
+    discardOpen.value = true
+    discardLoading.value = false
+    discardError.value = ''
+  }
+}
+installShotDiscardHook()
+
 async function openDiscard(): Promise<void> {
   discardOpen.value = true
   discardLoading.value = true
@@ -1791,11 +1804,14 @@ async function openDiscard(): Promise<void> {
     const list = Array.isArray(ack?.discard_pile) ? ack.discard_pile : []
     discardCards.value = list.map((item) => {
       const record = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>
-      return {
+      const skinId = normalizeSkinId(record.skin_id)
+      const card: DiscardCard = {
         name: String(record.name ?? ''),
         speed: (record.speed as number | string) ?? 0,
         type: String(record.type ?? ''),
       }
+      if (skinId) card.skinId = skinId
+      return card
     }).filter((card) => Boolean(card.name))
     if (ack?.status !== 'success') discardError.value = '弃牌堆读取失败'
   } catch (error) {
@@ -2160,8 +2176,14 @@ function backToLobby(): void {
         </header>
 
         <div class="mt-tech-hud-row" data-testid="mystery-tech-badges-row">
-          <MysteryTechBadges side="self" :effects="selfMysteryTechs" />
-          <MysteryTechBadges side="opponent" :effects="opponentMysteryTechs" />
+          <div class="mt-tech-hud-group mt-tech-hud-group--self" data-side="self">
+            <span class="mt-tech-hud-label">己方</span>
+            <MysteryTechBadges side="self" :effects="selfMysteryTechs" />
+          </div>
+          <div class="mt-tech-hud-group mt-tech-hud-group--opponent" data-side="opponent">
+            <span class="mt-tech-hud-label">对方</span>
+            <MysteryTechBadges side="opponent" :effects="opponentMysteryTechs" />
+          </div>
         </div>
 
         <!-- 全宽场地魔法条（原 main 的 .field-magic-area） -->
@@ -2913,6 +2935,7 @@ function backToLobby(): void {
             type="button"
             class="game-discard-card"
             :data-testid="'game-discard-card-' + index"
+            :data-skin-id="card.skinId || undefined"
             :aria-label="card.name + '（查看效果详情）'"
             @mouseenter="showDiscardPreview(card)"
             @mouseleave="hideDiscardPreview()"
@@ -2920,7 +2943,14 @@ function backToLobby(): void {
             @blur="hideDiscardPreview()"
             @click="openDiscardDetail(card)"
           >
-            <img v-if="cardArtUrl(card.name)" class="game-discard-card__art" :src="cardArtUrl(card.name) || ''" :alt="card.name" draggable="false" />
+            <img
+              v-if="resolveCardArtUrl(card.name, card.skinId)"
+              class="game-discard-card__art"
+              :src="resolveCardArtUrl(card.name, card.skinId) || ''"
+              :alt="card.name"
+              :data-skin-id="card.skinId || undefined"
+              draggable="false"
+            />
             <span v-else class="game-discard-card__fallback">{{ card.name }}</span>
             <span class="game-discard-card__name">{{ card.name }}</span>
           </button>

@@ -482,7 +482,7 @@ async function startAi(): Promise<void> {
         </button>
         </div>
         <BanPreselection />
-        <p class="home-launch__note">休闲不计段位分 · 排位对战影响段位 · 神秘科技为大乱斗娱乐局</p>
+        <p class="home-launch__note">休闲不计段位分 · 排位对战影响段位 · 神秘科技大乱斗为娱乐局</p>
         <div v-if="home.queuePending" class="home-queue" role="status">
           <p class="home-queue__text" data-testid="start-queue-status">
             {{ queueText }} · 已等待 <b data-testid="start-queue-waited">{{ queueSeconds }}</b> 秒
